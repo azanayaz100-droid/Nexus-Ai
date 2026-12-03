@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus AI - Premium Glassmorphism Chat</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Marked.js for Markdown parsing -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .glass {
+            background: rgba(17, 24, 39, 0.7);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glass-modal {
+            background: rgba(10, 15, 30, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.25); }
+    </style>
+</head>
+<body class="bg-[#07090e] text-slate-100 h-screen flex overflow-hidden">
+
+    <!-- Sidebar -->
+    <div id="sidebar" class="bg-[#0b0f19] w-72 flex-shrink-0 flex flex-col transition-all duration-300 z-30 border-r border-slate-800/80 md:translate-x-0 -translate-x-full fixed md:static h-full">
+        <div class="p-4 border-b border-slate-800/80 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-500 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base tracking-wide bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">Nexus AI</h1>
+                    <span class="text-[10px] uppercase tracking-wider font-semibold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Ultra Mode</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-3">
+            <button onclick="createNewChat()" class="w-full flex items-center justify-center space-x-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-medium text-sm shadow-lg shadow-indigo-600/25 transition-all duration-200 active:scale-[0.98]">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                <span>New Conversation</span>
+            </button>
+        </div>
+
+        <div id="chat-list" class="flex-1 overflow-y-auto px-3 py-2 space-y-1"></div>
+
+        <div class="p-3 border-t border-slate-800/80">
+            <div class="flex items-center justify-between mb-2 px-1">
+                <span class="text-xs text-slate-400">Model</span>
+                <span id="sidebar-model-name" class="text-xs font-medium text-violet-400">Llama 3.3 70B</span>
+            </div>
+            <button onclick="openSettings()" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all text-sm font-medium">
+                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                <span>Settings & API Key</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col h-full relative bg-[#07090e]">
+        <header class="h-14 border-b border-slate-800/80 flex items-center justify-between px-4 lg:px-6 bg-[#07090e]/80 backdrop-blur z-20">
+            <div class="flex items-center space-x-3">
+                <button onclick="toggleSidebar()" class="md:hidden p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                </button>
+                <h2 id="current-chat-title" class="text-sm font-semibold text-slate-200 truncate max-w-xs sm:max-w-md">New Conversation</h2>
+            </div>
+            <div class="flex items-center space-x-2">
+                <button onclick="exportChat()" title="Export Chat" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                </button>
+                <button onclick="clearCurrentChat()" title="Clear Chat" class="p-2 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-all">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                </button>
+            </div>
+        </header>
+
+        <div id="chat-container" class="flex-1 overflow-y-auto px-4 py-6 space-y-6">
+            <div id="welcome-view" class="h-full flex flex-col items-center justify-center text-center max-w-xl mx-auto px-4">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-violet-600 to-indigo-500 flex items-center justify-center shadow-xl shadow-indigo-500/20 mb-6 ring-4 ring-indigo-500/10">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                </div>
+                <h3 class="text-2xl font-bold tracking-tight text-white mb-2">What can I spark for you today?</h3>
+                <p class="text-sm text-slate-400 mb-8 leading-relaxed">Experience high-speed intelligence powered by Groq. Ask complex questions, write code, or brainstorm ideas instantly.</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full text-left">
+                    <button onclick="sendPreset('Explain quantum computing in simple terms')" class="p-3.5 rounded-xl glass hover:border-violet-500/40 hover:bg-slate-800/50 transition-all group">
+                        <span class="block text-xs font-medium text-slate-200 group-hover:text-violet-400">Explain quantum computing &rarr;</span>
+                        <span class="block text-[11px] text-slate-400 mt-0.5">In simple terms with analogies</span>
+                    </button>
+                    <button onclick="sendPreset('Write a responsive navbar component in Tailwind CSS')" class="p-3.5 rounded-xl glass hover:border-violet-500/40 hover:bg-slate-800/50 transition-all group">
+                        <span class="block text-xs font-medium text-slate-200 group-hover:text-violet-400">Tailwind CSS Navbar &rarr;</span>
+                        <span class="block text-[11px] text-slate-400 mt-0.5">Responsive code block</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-4 bg-gradient-to-t from-[#07090e] via-[#07090e]/90 to-transparent">
+            <div class="max-w-4xl mx-auto">
+                <form id="chat-form" onsubmit="handleFormSubmit(event)" class="relative flex items-center">
+                    <textarea id="user-input" rows="1" placeholder="Ask Nexus anything..." class="w-full bg-[#111827]/90 text-slate-100 placeholder-slate-500 text-sm rounded-2xl pl-4 pr-14 py-3.5 border border-slate-700/60 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 outline-none resize-none shadow-inner transition-all max-h-36"></textarea>
+                    <button type="submit" id="send-btn" class="absolute right-2.5 p-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white shadow-md shadow-violet-600/30 transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path></svg>
+                    </button>
+                </form>
+                <div class="flex items-center justify-between mt-2 px-1">
+                    <span class="text-[11px] text-slate-500">Nexus AI can produce accurate code and creative responses.</span>
+                    <span class="text-[11px] text-slate-500 font-medium">Secured via Groq Cloud</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="glass-modal w-full max-w-md rounded-2xl p-6 shadow-2xl border border-slate-700/50">
+            <div class="flex items-center justify-between mb-5">
+                <div class="flex items-center space-x-3">
+                    <div class="w-9 h-9 rounded-xl bg-violet-600/20 border border-violet-500/30 flex items-center justify-center text-violet-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0..."></path></svg>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-white">App Settings</h3>
+                        <p class="text-xs text-slate-400">Configure your API credentials & model</p>
+                    </div>
+                </div>
+                <button onclick="closeSettings()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">Groq API Key (gsk_...)</label>
+                    <input type="password" id="api-key-input" placeholder="gsk_..." class="w-full bg-slate-900/90 text-slate-100 text-sm rounded-xl px-3.5 py-2.5 border border-slate-700 focus:border-violet-500 focus:ring-1 focus:ring-violet-500 outline-none">
+                    <p class="text-[11px] text-slate-500 mt-1.5">Stored locally in your browser storage.</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">AI Engine Model</label>
+                    <select id="model-select" class="w-full bg-slate-900/90 text-slate-100 text-sm rounded-xl px-3.5 py-2.5 border border-slate-700 focus:border-violet-500 focus:ring-1 focus:ring-violet-500 outline-none">
+                        <option value="llama-3.3-70b-versatile">Llama 3.3 70B (High Intelligence)</option>
+                        <option value="llama-3.1-8b-instant">Llama 3.1 8B (Lightning Fast)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end space-x-3 mt-6">
+                <button onclick="closeSettings()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 transition-all">Cancel</button>
+                <button onclick="saveSettings()" class="px-5 py-2 rounded-xl text-sm font-medium bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-600/30 transition-all">Save Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Script -->
+    <script>
+        let chats = JSON.parse(localStorage.getItem('nexus_chats')) || [];
+        let currentChatId = localStorage.getItem('nexus_current_chat_id') || null;
+        let apiKey = localStorage.getItem('nexus_groq_api_key') || '';
+        let selectedModel = localStorage.getItem('nexus_selected_model') || 'llama-3.3-70b-versatile';
+
+        const textarea = document.getElementById('user-input');
+        textarea.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+        });
+
+        textarea.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleFormSubmit(e);
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            renderChatList();
+            if (currentChatId && chats.some(c => c.id === currentChatId)) {
+                loadChat(currentChatId);
+            } else if (chats.length > 0) {
+                loadChat(chats[0].id);
+            } else {
+                createNewChat();
+            }
+            if (!apiKey) {
+                openSettings();
+            }
+        });
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('-translate-x-full');
+        }
+
+        function openSettings() {
+            document.getElementById('api-key-input').value = apiKey;
+            document.getElementById('model-select').value = selectedModel;
+            document.getElementById('settings-modal').classList.remove('hidden');
+        }
+
+        function closeSettings() {
+            document.getElementById('settings-modal').classList.add('hidden');
+        }
+
+        function saveSettings() {
+            const keyInput = document.getElementById('api-key-input').value.trim();
+            const modelInput = document.getElementById('model-select').value;
+            if (keyInput) {
+                apiKey = keyInput;
+                localStorage.setItem('nexus_groq_api_key', apiKey);
+            }
+            selectedModel = modelInput;
+            localStorage.setItem('nexus_selected_model', selectedModel);
+            
+            const modelNameText = selectedModel.includes('70b') ? 'Llama 3.3 70B' : 'Llama 3.1 8B';
+            document.getElementById('sidebar-model-name').textContent = modelNameText;
+            closeSettings();
+        }
+
+        function createNewChat() {
+            const newChat = {
+                id: 'chat_' + Date.now(),
+                title: 'New Conversation',
+                messages: []
+            };
+            chats.unshift(newChat);
+            saveChatsToStorage();
+            loadChat(newChat.id);
+            renderChatList();
+        }
+
+        function loadChat(id) {
+            currentChatId = id;
+            localStorage.setItem('nexus_current_chat_id', id);
+            renderChatList();
+            renderMessages();
+        }
+
+        function saveChatsToStorage() {
+            localStorage.setItem('nexus_chats', JSON.stringify(chats));
+        }
+
+        function renderChatList() {
+            const listEl = document.getElementById('chat-list');
+            listEl.innerHTML = '';
+            chats.forEach(chat => {
+                const isActive = chat.id === currentChatId;
+                const div = document.createElement('div');
+                div.className = `group flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer text-sm font-medium transition-all ${isActive ? 'bg-violet-600/15 text-violet-300 border border-violet-500/30' : 'text-slate-400 hover:bg-slate-800/40 hover:text-slate-200'}`;
+                div.onclick = () => loadChat(chat.id);
+                div.innerHTML = `
+                    <div class="flex items-center space-x-3 truncate">
+                        <svg class="w-4 h-4 flex-shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
+                        <span class="truncate">${escapeHtml(chat.title)}</span>
+                    </div>
+                    <button onclick="event.stopPropagation(); deleteChat('${chat.id}')" class="opacity-0 group-hover:opacity-100 p-1 rounded hover:text-red-400 transition-all">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
+                `;
+                listEl.appendChild(div);
+            });
+        }
+
+        function deleteChat(id) {
+            chats = chats.filter(c => c.id !== id);
+            saveChatsToStorage();
+            if (chats.length === 0) {
+                createNewChat();
+            } else if (currentChatId === id) {
+                loadChat(chats[0].id);
+            } else {
+                renderChatList();
+            }
+        }
+
+        function clearCurrentChat() {
+            const chat = chats.find(c => c.id === currentChatId);
+            if (chat) {
+                chat.messages = [];
+                chat.title = 'New Conversation';
+                saveChatsToStorage();
+                renderMessages();
+                renderChatList();
+            }
+        }
+
+        function exportChat() {
+            const chat = chats.find(c => c.id === currentChatId);
+            if (!chat || chat.messages.length === 0) return;
+            const content = chat.messages.map(m => `${m.role.toUpperCase()}:\n${m.content}\n\n`).join('---\n\n');
+            const blob = new Blob([content], { type: 'text/markdown' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${chat.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.md`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function sendPreset(text) {
+            document.getElementById('user-input').value = text;
+            handleFormSubmit(new Event('submit'));
+        }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            const inputEl = document.getElementById('user-input');
+            const text = inputEl.value.trim();
+            if (!text) return;
+
+            if (!apiKey) {
+                openSettings();
+                return;
+            }
+
+            const chat = chats.find(c => c.id === currentChatId);
+            if (!chat) return;
+
+            if (chat.messages.length === 0) {
+                chat.title = text.length > 30 ? text.substring(0, 30) + '...' : text;
+                document.getElementById('current-chat-title').textContent = chat.title;
+            }
+
+            chat.messages.push({ role: 'user', content: text });
+            inputEl.value = '';
+            inputEl.style.height = 'auto';
+            saveChatsToStorage();
+            renderMessages();
+            renderChatList();
+
+            callGroqAPI(chat);
+        }
+
+        async function callGroqAPI(chat) {
+            const container = document.getElementById('chat-container');
+            const loadingMsgId = 'msg_' + Date.now();
+            chat.messages.push({ role: 'assistant', content: '', id: loadingMsgId });
+            renderMessages();
+
+            const assistantBubble = document.getElementById(loadingMsgId);
+            if (assistantBubble) {
+                assistantBubble.innerHTML = `<span class="inline-block animate-pulse text-violet-400">Thinking...</span>`;
+            }
+
+            try {
+                const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: selectedModel,
+                        messages: chat.messages.filter(m => m.id !== loadingMsgId).map(m => ({ role: m.role, content: m.content })),
+                        stream: false
+                    })
+                });
+
+                if (!response.ok) {
+                    const errData = await response.json().catch(() => ({}));
+                    throw new Error(errData.error?.message || `API Error: ${response.status} ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                const replyText = data.choices[0]?.message?.content || 'No response generated.';
+                
+                const targetMsg = chat.messages.find(m => m.id === loadingMsgId);
+                if (targetMsg) {
+                    delete targetMsg.id;
+                    targetMsg.content = replyText;
+                }
+                saveChatsToStorage();
+                renderMessages();
+
+            } catch (err) {
+                const targetMsg = chat.messages.find(m => m.id === loadingMsgId);
+                if (targetMsg) {
+                    targetMsg.content = `❌ **Error:** ${err.message}`;
+                    delete targetMsg.id;
+                }
+                saveChatsToStorage();
+                renderMessages();
+            }
+        }
+
+        function renderMessages() {
+            const container = document.getElementById('chat-container');
+            const chat = chats.find(c => c.id === currentChatId);
+            
+            if (!chat || chat.messages.length === 0) {
+                container.innerHTML = `
+                    <div id="welcome-view" class="h-full flex flex-col items-center justify-center text-center max-w-xl mx-auto px-4">
+                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-violet-600 to-indigo-500 flex items-center justify-center shadow-xl shadow-indigo-500/20 mb-6 ring-4 ring-indigo-500/10">
+                            <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        </div>
+                        <h3 class="text-2xl font-bold tracking-tight text-white mb-2">What can I spark for you today?</h3>
+                        <p class="text-sm text-slate-400 mb-8 leading-relaxed">Experience high-speed intelligence powered by Groq. Ask complex questions, write code, or brainstorm ideas instantly.</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full text-left">
+                            <button onclick="sendPreset('Explain quantum computing in simple terms')" class="p-3.5 rounded-xl glass hover:border-violet-500/40 hover:bg-slate-800/50 transition-all group">
+                                <span class="block text-xs font-medium text-slate-200 group-hover:text-violet-400">Explain quantum computing &rarr;</span>
+                                <span class="block text-[11px] text-slate-400 mt-0.5">In simple terms with analogies</span>
+                            </button>
+                            <button onclick="sendPreset('Write a responsive navbar component in Tailwind CSS')" class="p-3.5 rounded-xl glass hover:border-violet-500/40 hover:bg-slate-800/50 transition-all group">
+                                <span class="block text-xs font-medium text-slate-200 group-hover:text-violet-400">Tailwind CSS Navbar &rarr;</span>
+                                <span class="block text-[11px] text-slate-400 mt-0.5">Responsive code block</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('current-chat-title').textContent = 'New Conversation';
+                return;
+            }
+
+            document.getElementById('current-chat-title').textContent = chat.title;
+            container.innerHTML = '';
+
+            chat.messages.forEach(msg => {
+                const isUser = msg.role === 'user';
+                const wrapper = document.createElement('div');
+                wrapper.className = `flex ${isUser ? 'justify-end' : 'justify-start'} w-full`;
+                
+                const bubbleId = msg.id ? `id="${msg.id}"` : '';
+                
+                if (isUser) {
+                    wrapper.innerHTML = `
+                        <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-600/20 text-sm leading-relaxed">
+                            ${escapeHtml(msg.content)}
+                        </div>
+                    `;
+                } else {
+                    const parsedHtml = (window.marked && typeof marked.parse === 'function') ? marked.parse(msg.content) : escapeHtml(msg.content);
+                    wrapper.innerHTML = `
+                        <div class="flex space-x-3 max-w-[90%] sm:max-w-[80%]">
+                            <div class="w-8 h-8 rounded-xl bg-violet-600/20 border border-violet-500/30 flex-shrink-0 flex items-center justify-center text-violet-400 mt-1">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                            </div>
+                            <div ${bubbleId} class="glass rounded-2xl px-5 py-4 text-slate-200 text-sm leading-relaxed shadow-lg overflow-x-auto space-y-2">
+                                ${parsedHtml}
+                            </div>
+                        </div>
+                    `;
+                }
+                container.appendChild(wrapper);
+            });
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+            return text.repeat ? text.replace(/[&<>"']/g, m => map[m]) : text;
+        }
+    </script>
+</body>
+</html>
